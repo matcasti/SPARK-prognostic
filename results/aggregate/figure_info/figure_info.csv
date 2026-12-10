@@ -1,0 +1,17 @@
+figure,drawn,needs
+fig1_instrument,TRUE,instrument
+fig2_map,TRUE,analysis_table
+fig3_consistency,TRUE,absolute_values
+fig4_ladder,TRUE,spark_centred_vitaldb
+fig5_increment,TRUE,spark_centred_vitaldb
+figS10_features,TRUE,spark_centred_vitaldb
+fig6_state_response,TRUE,state_trajectories
+figS01_controls,TRUE,controls
+figS03_ladder_music,TRUE,spark_centred_music
+figS02_map_tertiles,TRUE,analysis_table
+figS06_nested,TRUE,prediction
+figS07_calibration,TRUE,incremental
+figS04_screen,TRUE,spark_centred_music
+figS05_features_music,TRUE,spark_centred_music
+figS08_survival,TRUE,dynamic
+figS09_state,TRUE,feat_state

@@ -1,0 +1,42 @@
+# The vendored SPARK release runs here, and the ported STATE module works on its states (a synthetic recording with known drives; about a minute).
+#   Rscript tests/suites/test_spark.R
+source("analysis/00_setup.R")
+check <- function(name, cond) { if (!isTRUE(cond)) stop("FAILED: ", name, call. = FALSE); log_msg("ok   %s", name) }
+sim <- simulate_rr(600, kp = 1 / 4, ks = 1 / 150, lp = 2.5, sig2 = 9e-4, seed = 11)
+series <- prepare_series(sim$rr); f <- fit_variant(series, model_spec("M3"))
+check("M3 fit converges on a synthetic recording", isTRUE(f$ok) && all(is.finite(c(f$tau_p, f$tau_s, f$sig2))))
+xt <- approx(sim$t, sim$x_p, xout = cumsum(sim$rr))$y; k <- is.finite(xt)
+check("filtered vagal-like state follows the simulated one (r > 0.5)", cor(f$X_p[k], xt[k]) > 0.5)
+check("state estimation variances are positive", all(f$X_p_var > 0) && all(f$X_s_var > 0))
+# the ported STATE module on these states
+g <- to_grid1(cumsum(sim$rr), f$X_p, f$X_s, f$X_p_var, f$X_s_var); V <- c(series$priors$energy_ratio * f$sig2, f$sig2)
+d <- descr_draws(g, c(20, 300), c(300, 420), V, c(f$tau_p, f$tau_s), n_draw = 20, H = 100, hold = 15)
+check("STATE descriptors on draws: finite Dmax, rest rarely above delta", all(is.finite(d[, "Dmax"])) && mean(d[, "rest_exceed"]) < 0.3)
+# parallel map over recordings (PSOCK workers on Windows load the project and compile the C++ filter once each)
+rrs <- lapply(c(31, 32, 33), function(s) simulate_rr(300, seed = s)$rr)
+t_par <- system.time(res <- map_recordings(rrs, function(rr) { f <- fit_variant(prepare_series(rr), model_spec("M3")); c(ok = isTRUE(f$ok), tau_p = f$tau_p) }, cores = 2L))[["elapsed"]]
+check("map_recordings runs SPARK fits in parallel workers and returns them in order", length(res) == 3 && all(vapply(res, function(x) !is_err(x) && x[["ok"]] == 1, NA)))
+log_msg("parallel map: 3 fits on 2 workers in %.0f s (includes worker start-up)", t_par)
+res_err <- map_recordings(list(1, "a", 3), function(x) { if (!is.numeric(x)) stop("not a number"); x * 2 }, cores = 2L)
+check("an error in one item does not stop the others", is_err(res_err[[2]]) && res_err[[1]] == 2 && res_err[[3]] == 6)
+# SPARK in 10-minute blocks of a prepared recording (step 03 building block)
+sim2 <- simulate_rr(2500, seed = 41); tmpd <- tempfile(); dir.create(tmpd); f_csv <- file.path(tmpd, "p1.csv"); fwrite(data.table(time = cumsum(sim2$rr), rri = sim2$rr), f_csv)
+out_f <- file.path(tmpd, "fit", "p1.rds"); bk <- fit_spark_recording("p1", f_csv, out_f, hours = 1)
+check("a 2,500-s recording gives four full 10-minute blocks, fitted, and a short tail block that is invalid and not fitted", nrow(bk) == 5 && sum(bk$valid) == 4 && all(bk$ok[bk$valid]) && !bk$ok[!bk$valid] && all(bk$sd_p_bpm[bk$valid] > 0))
+st <- readRDS(out_f); check("the binned states are stored per block with their variances", all(c("t", "y1", "y2", "v1", "v2", "block") %in% names(st$bins)) && uniqueN(st$bins$block) == 4 && all(st$bins$v1 > 0))
+t_res <- system.time(bk2 <- fit_spark_recording("p1", f_csv, out_f, hours = 1))[["elapsed"]]; check("an existing result is read, not refitted (resumable)", isTRUE(all.equal(bk2, bk, check.attributes = FALSE)) && t_res < 1)
+gap <- data.table(time = cumsum(sim2$rr), rri = sim2$rr)[!(time > 600 & time < 1100)]; bl <- rr_blocks(gap, max(gap$time) + 1e-6, 1, 10, 0.8, 200L)
+check("blocks with too little valid RR are marked invalid and not fitted", sum(!bl$valid) >= 1 && sum(bl$valid) >= 2)
+# patient-level features from a block table (G2, G3) on a 3-hour synthetic recording whose drive variance triples halfway
+sim3a <- simulate_rr(5400, seed = 7); sim3b <- simulate_rr(5400, seed = 8, sig2 = 9e-4 * 3); rr3 <- c(sim3a$rr, sim3b$rr); f3 <- file.path(tmpd, "p3.csv"); fwrite(data.table(time = cumsum(rr3), rri = rr3), f3)
+bk3 <- fit_spark_recording("p3", f3, file.path(tmpd, "fit", "p3.rds"), hours = 4); ft <- spark_patient_features(bk3)
+check("G2: block SD_p tracks the simulated tripling of the drive variance (ratio of second to first half about sqrt(3))", { r <- exp(mean(log(bk3$sd_p_bpm[10:18])) - mean(log(bk3$sd_p_bpm[1:9]))); r > 1.3 && r < 2.3 })
+check("G2/G3 patient features: one row, finite, positive slope of log SD_p, six G2 parameters with two statistics each", nrow(ft) == 1 && all(is.finite(unlist(ft[, grep("^log_", names(ft)), with = FALSE]))) && ft$slope_log_sd_p_per_h > 0 && sum(grepl("_(med|sd)$", names(ft)) & grepl("^log_", names(ft))) == 12)
+check("a patient with fewer than three fitted valid blocks gets no SPARK feature row (no imputation)", is.null(spark_patient_features(bk3[1:2], min_blocks = 3L)))
+# G4: STATE descriptors from an RR segment with a known perturbation (a strong step in the vagal-like drive) against an unperturbed one
+simp <- simulate_rr(1380, seed = 21, m_p = prof_step(480, -0.25, 40)); fp_ <- file.path(tmpd, "pert.csv"); fwrite(data.table(time = cumsum(simp$rr), rri = simp$rr), fp_)
+simq <- simulate_rr(1380, seed = 22); fq_ <- file.path(tmpd, "quiet.csv"); fwrite(data.table(time = cumsum(simq$rr), rri = simq$rr), fq_)
+dp <- state_event_descriptors(fp_, c(0, 420), c(480, 780), H = 540); dq <- state_event_descriptors(fq_, c(0, 420), c(480, 780), H = 540)
+check("STATE descriptors from a segment: the perturbed one has a larger Dmax than the unperturbed one, both fitted, scale from the rest window", isTRUE(dp$ok) && isTRUE(dq$ok) && dp$dmax > 1.5 * dq$dmax && dp$rest_fit_converged)
+check("G4 patient features: columns for incision and emergence, NA (never imputed) for a missing event", { g <- state_patient_features(dp, NULL); identical(names(g), c("dmax_incision", "trec_incision", "preturn_incision", "dmax_emergence")) && is.na(g$dmax_emergence) && is.finite(g$dmax_incision) })
+cat("spark checks passed\n")

@@ -1,0 +1,2 @@
+recordings,blocks,innovations_median,gated_share_median,lag1_median,lag1_q1,lag1_q3,abs_lag1_below_0.1,ac_rms_median,raw_ac_rms_median,raw_lag1_median,white_share,kurtosis_median,kurtosis_q3,converged_share
+60,120,713.5,0,-0.00723595207051522,-0.0489709288586677,0.0630267534160812,0.683333333333333,0.157907841893517,0.812299568261127,0.917434681849011,0.0166666666666667,4.4349249692066,27.2166253323452,1

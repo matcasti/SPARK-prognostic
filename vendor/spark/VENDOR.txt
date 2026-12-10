@@ -1,0 +1,14 @@
+source: 2026-06 SPARK-model
+tag: v1.0.0
+commit: 6f3584a3d76ad7cece705e5839b1877dfe18ae77
+copied: 2026-11-10
+
+af2f3dff5cfca1ad5bfa7ed5e85e0575  engine/fast_filter.cpp
+a6980142476f4119d8ed275cb8ca4757  engine/model_engine.R
+9f2d2bfa54b757eb56f463c311e4079f  LICENSE
+79f5711a187dfef39c661f8dbb52daa6  R/model/fitting.R
+d2967f3fa4ec19b6674bea7daf016451  R/model/identifiability.R
+fa26c6c9a33923ce6cf27fe74f127f2e  R/model/model_variants.R
+1fe07ad56bb885a215478d61a6bedb2f  R/model/simulation.R
+6e713eaedd29fb3e30ca8192ef719fd4  R/model/synthetic_data.R
+afe6c60010100e27040683084fa4cd37  R/signals/state_summaries.R

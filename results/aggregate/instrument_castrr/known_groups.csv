@@ -1,0 +1,5 @@
+feature,vs,r,lo,hi,n,expected_direction
+log_sd_p,"age, adjusted for heart rate",0.0778634538507722,-0.00911099243645601,0.163668643334007,510,negative
+log_sd_s,"age, adjusted for heart rate",0.0943178511229588,0.00746626610288882,0.179757094565723,510,negative
+log_tau_p,"age, adjusted for heart rate",0.00662688159051824,-0.0803321757859504,0.0934858266177517,510,none stated
+log_rmssd,"age, adjusted for heart rate",-0.0350636575615656,-0.121605855311042,0.0520076238416344,510,negative

@@ -1,0 +1,402 @@
+---
+title: "Supplementary information: Heart rhythm amplitudes in beats per minute as a prognostic digital biomarker across four cohorts"
+number-sections: true
+---
+
+```{r}
+#| include: false
+library(data.table); library(knitr)
+load_result <- function(n) { f <- file.path("../results", paste0(n, ".rds")); if (file.exists(f)) readRDS(f) else NULL }
+source("../R/report/text.R"); source("../R/report/text_exploratory.R"); source("../R/report/tables.R"); source("../R/report/text_lowdim.R"); source("../R/report/text_state.R"); source("../R/report/supplement.R"); supp_reset()
+ct <- function(x) cat(x, sep = "\n")
+rq <- load_result("rr_qc"); at <- load_result("analysis_table"); inst <- load_result("instrument"); inst_m <- load_result("instrument_music"); inst_v <- load_result("instrument_vitaldb"); inst_mv <- load_result("instrument_mover"); inst_b <- load_result("instrument_barcelona"); rsp <- load_result("responsiveness")
+ctr <- load_result("controls"); pred <- load_result("prediction"); pred_s <- load_result("prediction_sens"); ext <- load_result("external"); pl <- load_result("pooled"); inc <- load_result("incremental"); dyn <- load_result("dynamic"); sub <- load_result("subgroups"); rob <- load_result("robustness")
+st <- load_result("feat_state"); ms <- load_result("map_summary")
+sc_m <- load_result("spark_centred_music"); sc_ms <- load_result("spark_centred_music_sens"); sc_u <- load_result("spark_centred"); sc_v <- load_result("spark_centred_vitaldb"); sc_mv <- load_result("spark_centred_mover"); sc_v120 <- load_result("spark_centred_vitaldb_120"); ld <- load_result("low_dimensional"); av <- load_result("absolute_values"); cx <- load_result("complications"); tr <- load_result("transport_two_numbers"); ma <- load_result("model_adequacy"); sr <- load_result("state_response"); tj <- load_result("state_trajectories")
+cohorts <- Filter(Negate(is.null), list(MUSIC = sc_m, UVA = sc_u, VitalDB = sc_v, MOVER = sc_mv))
+ci3 <- list(c(est = "auroc", lo = "lo", hi = "hi")); ci_d <- list(c(est = "delta", lo = "lo", hi = "hi")); ci_da <- list(c(est = "delta_auroc", lo = "lo", hi = "hi"))
+events_of <- function(ds) sum(at[[ds]]$table$y == 1, na.rm = TRUE)
+kept <- function(ds, pop = "all adults, first recording") { f <- rq$flows[[ds]][population == pop]; c(first = f$n[1], last = f$n[nrow(f)]) }
+```
+
+## Reading guide
+This document supports the main text and follows its order: the design (decisions, data, cohorts, features), the properties of the instrument, the analyses of what SPARK predicts (alone, in beats per minute, as two numbers and for outcomes other than death), the comparison against the clinical baseline and the other secondary analyses, and the reporting checklists. Every number is generated from the saved result objects; tables are numbered in order of appearance. Prediction models are called P0 to P4 here and in the main text (M0 to M4 in the code); the SPARK model variant used throughout is M3 of the original paper. Intervals are 95% confidence intervals (patient-cluster bootstrap) unless stated; differences are the larger model minus the reference. Detail tables that expand a table or a figure of this document or of the main text are kept in the repository as CSV files (`results/aggregate/`, with columns as in the code) and are not printed; the table before the checklists lists each of them with its file, so that every result remains reported and none is selected.
+
+## Design decisions
+The decision log records the choices made while building the analysis. The table below lists those that affect what the reader sees.
+
+```{r}
+#| echo: false
+af <- jsonlite::fromJSON("../results/checks/af_screen_summary.json")
+dec <- data.table::rbindlist(list(
+  list("Rhythm screen", sprintf("AF and flutter are detected from five features of 60-s RR windows where no rhythm variable exists (VitalDB, MOVER, Barcelona), validated on annotated beats. Window criteria met, recording-level specificity %.3f (< %.2f required): used as a conservative exclusion, not as a detector.", af$test$recordings$specificity, af$accept$recording_spec), "A miss on specificity turns the screen into an exclusion rule"),
+  list("Ectopy proxy", "Without beat labels the share of flagged intervals stands in for the ectopic share; a limit of 0.07 replaces 0.05, calibrated on annotated beats of the arrhythmia set.", "Flagged intervals per ectopic beat were about 1.1 in the calibration"),
+  list("Perioperative outcome", "VitalDB and MOVER use the composite of in-hospital death and an intensive-care stay, which has no horizon; the clinical models are refitted, not transported; only the score of age, sex and the two numbers is frozen and moved between them.", "The Holter outcome is not available there"),
+  list("MOVER archives", "The three waveform archives of MOVER repeat many files; a file already kept was compared with the new copy (all repeated copies were identical) and kept once. The third archive added most of the surgeries.", "Measured, not assumed"),
+  list("MOVER outcomes", "The intensive-care flag has no time stamp; in the analysis set every death also carried it, so the flag alone equals the composite and is not shown as a separate outcome.", "The composite is reported as in VitalDB"),
+  list("Sampling rate", "MOVER stores the ECG at 120 Hz; VitalDB was resampled to 120 Hz, its beats detected again and every feature and the SPARK-alone analyses repeated.", "Measures what the lower rate changes"),
+  list("Likelihood-ratio test", "The test of the two numbers is also given with the HRV indices and the two numbers as normal scores: on the raw scale a few extreme values can drive it.", "The cross-validated differences do not depend on it"),
+  list("Barcelona and CAST RR", "ICU waveforms are used for feasibility, quality and reliability only; CAST RR (seeded sample of 300 patients, 600 records) for responsiveness.", "No open or registered-access dataset available to us links ICU electrocardiography to outcomes"),
+  list("Naming", "Nested prediction models are P0 to P4 in the manuscript (M0 to M4 in the code).", "Avoids confusion with the SPARK variants M0 to M3"),
+  list("Sensitivity set", "Patients without every SPARK feature (G2, G3) are left out in the sensitivity set; the strict set is complete by construction.", "SPARK features are never imputed"),
+  list("Assembly", "Sex was missing for every UVA patient in the analysis table (a stacked table kept an empty column); fixed and the dependent steps rerun.", "Caught by the refusal to run with non-imputable missing values"),
+  list("Validation", "The evaluable-outcome rule did not recognise the VitalDB outcome labels; the SPARK-alone and external analyses use patients with every SPARK feature of the models; features that cannot exist in a dataset (the two 24-h circadian features in VitalDB) are dropped from its models.", "Perioperative recordings are short"),
+  list("STATE merge", "The STATE descriptors of VitalDB were read under a wrong file name and were added to the analysis table after the first assembly of all datasets; the table and the dependent steps were rerun.", "Corrected before any G4 estimate was reported")))
+names(dec) <- c("Topic", "Decision or correction", "Reason")
+supp_table("decisions", dec, "Decisions and corrections that affect the reading of the results.")
+```
+
+## Data sources, licences and access
+All datasets are open, except MOVER, which is available after registration under a data use agreement. They were downloaded from their repositories, parsed with standard-library code, never executed and kept outside the repository; none is redistributed. Credentialed datasets were not used, and no attempt was made to re-identify any patient.
+
+```{r}
+#| echo: false
+src <- data.table::rbindlist(list(
+  list("MUSIC", "PhysioNet, music-sudden-cardiac-death 1.0.1; doi 10.13026/z3m7-rf58", "ODbL 1.0", "Derivation (Holter, chronic heart failure)"),
+  list("UVA Holter", "University of Virginia Dataverse; doi 10.18130/V3/TSJ8IC", "CC0 1.0", "Frozen-model validation; SPARK-alone analyses"),
+  list("VitalDB", "vitaldb.net and PhysioNet, vitaldb 1.0.0; doi 10.13026/czw8-9p62", "CC BY 4.0 (PhysioNet); vitaldb.net data use agreement", "Refitted validation; STATE descriptors"),
+  list("MOVER", "UC Irvine, MOVER (EPIC set, three waveform archives); doi 10.24432/C5VS5G", "Data use agreement after registration", "Second perioperative cohort; transport between the perioperative cohorts"),
+  list("VitalDB Arrhythmia", "PhysioNet, vitaldb-arrhythmia 1.0.0; doi 10.13026/axd6-wm13", "CC BY 4.0", "Validation of beat detection and of the rhythm screen"),
+  list("CAST RR interval sub-study", "PhysioNet, crisdb 1.0.0; doi 10.13026/C25P42 (seeded sample of 300 patients)", "ODC-By 1.0", "Responsiveness"),
+  list("Surgical ICU, Barcelona", "PhysioNet, barcelona-sicu-signals 1.0.0 (seeded sample of 200 of 4,349 recordings)", "CC BY 4.0", "Feasibility, quality and reliability")))
+names(src) <- c("Dataset", "Source", "Licence", "Use")
+supp_table("sources", src, "Datasets, sources, licences and use. The download manifest (batches, versions, sizes) is `tools/data/data_manifest.json` in the repository.")
+```
+
+## Cohorts, flow and signal quality
+```{r}
+#| echo: false
+steps <- c(`first adult recordings` = "First adult recording", readable = "File readable", valid = "Valid RR share >= 0.80", ectopy = "Ectopic share <= 0.05", no_af = "No AF or flutter", no_paced = "No paced rhythm", after_t0 = "Outcome after the recording")
+labs <- c(music = "MUSIC", uvaholter = "UVA", vitaldb = "VitalDB", mover = "MOVER", barcelona = "Barcelona ICU", castrr = "CAST RR"); labs <- labs[names(labs) %in% names(rq$flows)]
+flow_block <- function(pop, ds) { l <- lapply(setNames(ds, labs[ds]), function(d) rq$flows[[d]][population == pop])
+  w <- supp_wide(l, key = function(x) unname(steps[x$step]), value = function(x) ifelse(is.na(x$lost) | x$lost == 0, formatC(x$n, format = "d", big.mark = ","), sprintf("%s (-%s)", formatC(x$n, format = "d", big.mark = ","), formatC(x$lost, format = "d", big.mark = ","))), name = "Rule"); w }
+flow <- rbind(cbind(Population = "All adults", flow_block("all adults, first recording", names(labs))), cbind(Population = "Outcome evaluable", flow_block("3-year outcome evaluable", intersect(c("music", "uvaholter", "vitaldb", "mover"), names(labs)))), fill = TRUE)
+for (j in names(flow)) set(flow, which(is.na(flow[[j]])), j, "–")
+supp_table("flow", flow, "Recordings left after each rule of the cohort, by dataset: n and, in brackets, the number lost at that step (nothing in brackets: none lost). Rules are applied in this order to the first recording of each adult. The second block keeps the patients with an evaluable outcome (death within 3 years in MUSIC and UVA; the perioperative composite in VitalDB and MOVER).", align = c("l", "l", rep("r", length(labs))))
+```
+
+```{r}
+#| echo: false
+ss <- rbindlist(lapply(Filter(function(d) !is.null(rq$sample_sizes[[d]]), c(MUSIC = "music", UVA = "uvaholter", VitalDB = "vitaldb", MOVER = "mover")), function(ds) rq$sample_sizes[[ds]][abs(cstat - 0.75) < 1e-9, .(model, parameters, n_required, events_required, n_available, events_available, epp_available)]), idcol = "Cohort")
+supp_table("sample", ss, "Minimum sample size of each model (criteria of Riley et al., anticipated C statistic 0.75) against the sample available in each cohort. Events per parameter is the number of available events divided by the candidate parameters.", digits = 1L)
+supp_table("base_uva", tbl_baseline(at$uvaholter), "Baseline variables of the UVA analysis set (age and sex only).")
+supp_table("base_vdb", tbl_baseline(at$vitaldb, outcome_label = "the composite outcome"), "Baseline variables of the VitalDB analysis set, overall and by the composite perioperative outcome.")
+if (!is.null(at$mover)) supp_table("base_mover", tbl_baseline(at$mover, outcome_label = "the composite outcome"), "Baseline variables of the MOVER analysis set, overall and by the composite perioperative outcome. Ages above 90 are recorded as 90; hypertension and diabetes come from undated diagnosis codes.")
+```
+
+## Feature dictionary
+```{r}
+#| echo: false
+source("../R/features/assemble.R")
+gl <- c(G0 = "G0 clinical baseline (dataset specific)", G1 = "G1 conventional HRV", G2 = "G2 SPARK parameters", G3 = "G3 latent-state summaries", G4 = "G4 STATE descriptors")
+dict <- rbindlist(lapply(names(FEATURE_COLUMNS), function(g) data.table(Group = if (g %in% names(gl)) gl[[g]] else g, Features = length(FEATURE_COLUMNS[[g]]), `Columns of the analysis table` = paste(FEATURE_COLUMNS[[g]], collapse = ", "))))
+supp_table("dictionary", dict, "Candidate features by group (columns of the patient-level analysis table). The suffixes med and sd are the median and the standard deviation over the valid blocks of a recording; log means the natural logarithm.", align = c("l", "r", "l"))
+```
+
+## Instrument properties
+Reliability, known-groups validity, feasibility and responsiveness do not use any outcome. Figure 1 of the main text shows the reliability in UVA, the fall of the amplitudes with age, the known-groups contrast and the computing cost.
+
+```{r}
+#| echo: false
+rel <- Filter(Negate(is.null), list(`UVA (24 h)` = inst$reliability, `MUSIC (24 h)` = inst_m$reliability, `VitalDB (2 h)` = inst_v$reliability, `MOVER (2 h)` = inst_mv$reliability, `Barcelona ICU (about 1.5 h)` = inst_b$reliability))
+rw <- supp_wide(rel, key = function(x) paste0(x$group, ": ", x$feature), value = function(x) ifelse(is.na(x$icc_adjacent_pair) & is.na(x$icc_first_vs_second_half), "–", sprintf("%.2f / %.2f", x$icc_adjacent_pair, x$icc_first_vs_second_half)), name = "Feature")
+supp_table("reliability", rw, "Reliability of the block-level features: intraclass correlation (ICC) between adjacent 10-minute blocks / between the first and the second half of the recording. A feature is a candidate instrument when both are at or above 0.4. The ICC over all blocks and the standard error of measurement are in the repository.", align = c("l", rep("r", length(rel))))
+supp_table("known_groups", inst$known_groups, "Known-groups validity in UVA: rank partial correlation of each feature with age, adjusted for heart rate.", ci = list(c(est = "r", lo = "lo", hi = "hi")))
+fe <- rbindlist(lapply(c("feasibility", "feasibility_music", "feasibility_vitaldb", "feasibility_mover", "feasibility_barcelona"), function(n) { f <- load_result(n); if (is.null(f)) return(NULL); data.table(dataset = c(uvaholter = "UVA", music = "MUSIC", vitaldb = "VitalDB", mover = "MOVER", barcelona = "Barcelona ICU")[[f$dataset]], blocks = f$blocks_total, valid_share = f$blocks_valid_share, converged_share = f$converged_share, block_fit_median_s = f$block_fit_s[["50%"]], block_fit_p90_s = f$block_fit_s[["90%"]], cpu_min_per_recording_median = f$patient_cpu_min[["50%"]], eligible_window_share = f$patients_with_eligible_window_share) }))
+supp_table("feasibility", fe, "Feasibility by dataset: ten-minute blocks, share of valid and converged blocks, fit time per block (median and 90th percentile, seconds), CPU time per recording (median, minutes, one thread) and share of patients with an eligible window.", digits = 2L)
+supp_repo("Responsiveness in CAST RR: standardised change of each feature from baseline to on-drug, by drug and for all pairs together", "responsiveness/responsiveness.csv", "Main text (Results: measurement) and the convergence table")
+if (!is.null(rsp$convergence)) supp_table("convergence", rsp$convergence, "Responsiveness in CAST RR: whether the change of log SD_p has the same sign as that of log RMSSD in each group.", digits = 2L)
+if (!is.null(ma)) supp_table("adequacy", tbl_adequacy(ma), "Adequacy of the SPARK fit in a seeded random sample of recordings of each cohort (up to two valid blocks each, refitted): standardised one-step innovations that the artifact gate keeps, their autocorrelation (lag 1; root mean square over lags 1 to 10, against the series itself before any model), the share of blocks in which the Ljung-Box test at lag 10 does not reject whiteness, and the excess kurtosis. The variance of the innovations is 1 by construction.", digits = 2L)
+```
+
+## Pipeline controls (synthetic)
+The pipeline was run on synthetic data with a known answer. The configured effect (0.4 log-odds per standard deviation) is a power study, reported and not judged.
+
+```{r}
+#| echo: false
+if (!is.null(ctr)) supp_table("controls", ctr$checks[, .(control, check, value, criterion, pass)], "Checks of the pipeline controls.")
+```
+
+```{r}
+#| echo: false
+supp_figure("controls", "figS01_controls.png", "Pipeline controls: distribution of the paired AUROC gain under the null and the positive effects.")
+```
+
+## The autonomic map
+```{r}
+#| echo: false
+if (!is.null(ms)) supp_table("map", data.table::rbindlist(lapply(names(ms), function(ds) data.table::data.table(dataset = DS_LABEL[[ds]], n = ms[[ds]]$n, events = ms[[ds]]$events, auroc_two_features = ms[[ds]]$auc, correlation_of_drives = ms[[ds]]$cor_xy, mortality_lowest_third = ms[[ds]]$low$mort, n_lowest = ms[[ds]]$low$n, mortality_highest_third = ms[[ds]]$high$mort, n_highest = ms[[ds]]$high$n))),
+  "The autonomic map: patients, events, cross-validated AUROC of the two features alone, correlation between the standardised drives, and the observed outcome rate (death within 3 years in MUSIC and UVA; the perioperative composite in VitalDB and MOVER) among the patients in the lowest third of both drives and among those in the highest third of both.")
+```
+
+```{r}
+#| echo: false
+supp_repo("The autonomic map of MUSIC with the observed mortality by tertile of each drive (figure)", "manuscript/figures/figS02_map_tertiles.png", "Main Figure 2; the autonomic-map table")
+```
+
+## SPARK alone, with HRV, with age and sex, and with everything
+All models of one cohort use the same patients (those with every SPARK feature).
+
+```{r}
+#| echo: false
+lad <- setNames(list(sc_m, sc_u, sc_v, sc_mv, sc_ms), c("MUSIC", "UVA", "VitalDB", "MOVER", "MUSIC, sensitivity set")); lad <- lad[!vapply(lad, is.null, NA)]
+names(lad) <- paste0(names(lad), " (", vapply(lad, n_of, ""), ")")
+supp_table("ladder", supp_wide(lapply(lad, function(o) o$ladder), key = function(x) x$label, value = function(x) sprintf("%.3f (%.3f-%.3f)", x$auroc, x$lo, x$hi), name = "Feature set"),
+  "Cross-validated AUROC (95% CI) of every named feature set, by cohort. The Brier scores and the number of features of each set are in the repository.", align = c("l", rep("r", length(lad))))
+dl <- setNames(lapply(cohorts, function(o) o$ladder_deltas), names(cohorts))
+supp_table("ladder_deltas", supp_wide(dl, key = function(x) paste(x$base_label, "→", x$larger_label), value = function(x) sprintf("%.3f (%.3f, %.3f)", round(x$delta, 3) + 0, round(x$lo, 3) + 0, round(x$hi, 3) + 0), name = "Reference → compared"),
+  "Paired difference in AUROC (95% CI, patient-cluster bootstrap) along the ladder: the compared feature set minus the reference.", align = c("l", rep("r", length(dl))))
+ret <- supp_stack(Filter(Negate(is.null), setNames(list(sc_m$retained, sc_u$retained, sc_v$retained, sc_mv$retained, sc_ms$retained), c("MUSIC", "UVA", "VitalDB", "MOVER", "MUSIC, sensitivity set"))), "Cohort")
+supp_table("retained", ret, "Share of the reference discrimination (AUROC minus 0.5) retained by SPARK alone, with a bootstrap interval; values above 1 mean that SPARK alone exceeds the reference.", ci = list(c(est = "retained", lo = "lo", hi = "hi")), digits = 2L)
+```
+
+```{r}
+#| echo: false
+supp_repo("The ladder in MUSIC with the paired differences (figure)", "manuscript/figures/figS03_ladder_music.png", "Main Figure 4; the ladder tables")
+```
+
+```{r}
+#| echo: false
+supp_repo("Every combination of feature blocks: AUROC (95% CI), Brier score and number of features, by cohort", "spark_centred*/performance.csv", "The figure of the gain in every combination")
+sw <- supp_wide(setNames(lapply(cohorts, function(o) o$screen), names(cohorts)), key = c("base", "larger"), value = function(x) sprintf("%.3f (%.3f, %.3f)", round(x$delta, 3) + 0, round(x$lo, 3) + 0, round(x$hi, 3) + 0), name = "Reference → with SPARK blocks added")
+supp_repo("Gain in AUROC (95% CI) from adding the SPARK blocks to every combination that contains something else, by cohort", "spark_centred*/screen.csv", "The figure of the gain in every combination")
+```
+
+```{r}
+#| echo: false
+supp_figure("screen", "figS04_screen.png", "Gain from SPARK in every combination of feature blocks, and the label-permutation null (MUSIC).")
+```
+
+## The SPARK values in absolute terms
+Stationary variability of each drive in beats per minute (SD_p, SD_s) and, for comparison, SDNN and RMSSD in milliseconds, as the median over the blocks of a recording; the table of medians and thirds is Table 2 of the main text.
+
+```{r}
+#| echo: false
+avn <- DS_LABEL[names(DS_LABEL) %in% names(av)]; idx <- c(sd_p = "SD_p, vagal-like (bpm)", sd_s = "SD_s, sympathetic-like (bpm)", sdnn = "SDNN (ms)", rmssd = "RMSSD (ms)")
+v <- rbindlist(lapply(names(avn), function(d) { x <- copy(av[[d]]$values); x[, Cohort := avn[[d]]]; x }), fill = TRUE); v[, Index := idx[drive]]
+supp_table("abs_or", v[, .(`Cohort and index` = paste0(Cohort, ": ", Index), n, events, or_halving, or_halving_lo, or_halving_hi, or_halving_adj, or_halving_adj_lo, or_halving_adj_hi, or_sd_adj, or_sd_adj_lo, or_sd_adj_hi, or_halving_adj_hr, or_halving_adj_hr_lo, or_halving_adj_hr_hi)],
+  "Odds ratio of the outcome for halving the value (95% CI), unadjusted and adjusted for age and sex, odds ratio for one standard deviation lower of the log value, adjusted for age and sex (the same scale for every index), and odds ratio for halving adjusted for age, sex and mean heart rate, in an ordinary logistic model, with the number of patients and events. Medians, quartiles and the thirds are in Table 2 of the main text.", ci = list(c(est = "or_halving", lo = "or_halving_lo", hi = "or_halving_hi"), c(est = "or_halving_adj", lo = "or_halving_adj_lo", hi = "or_halving_adj_hi"), c(est = "or_sd_adj", lo = "or_sd_adj_lo", hi = "or_sd_adj_hi"), c(est = "or_halving_adj_hr", lo = "or_halving_adj_hr_lo", hi = "or_halving_adj_hr_hi")), digits = 2L)
+```
+
+## Transport of a score of age, sex and the two amplitudes
+An ordinary logistic score of age, sex and the two numbers (the median over the recording of log SD_p and of log SD_s, in beats per minute) was fitted in one cohort and applied unchanged to the other cohort of its setting. The cross-validated two-number models, their overlap with conventional HRV and the patients left out by the cohort rules are summarised in the main text (Table 3) and listed in the repository (last table before the checklists).
+
+```{r}
+#| echo: false
+ldn <- DS_LABEL[names(DS_LABEL) %in% names(ld)]
+supp_repo("AUROC (95% CI) of the models with and without the two numbers, by cohort", "low_dimensional/*__performance.csv", "Main Table 3; the two-number differences table")
+supp_repo("Paired AUROC differences between models with and without the two numbers, every comparison, by cohort", "low_dimensional/*__deltas.csv", "Main Table 4 and text")
+supp_repo("Likelihood-ratio test of the two numbers, raw and on normal scores, by cohort", "low_dimensional/*__lrt.csv", "Main Table 4")
+sp <- supp_wide(setNames(lapply(names(ldn), function(d) ld[[d]]$spearman), ldn), key = c("map_feature", "hrv_index"), value = function(x) sprintf("%.2f", x$spearman), name = "Two numbers and HRV index")
+supp_repo("Spearman correlation of the two numbers with each conventional HRV index, by cohort", "low_dimensional/*__spearman.csv", "Main text (overlap with HRV); the variance-explained table")
+r2 <- supp_wide(setNames(lapply(names(ldn), function(d) ld[[d]]$r2_hrv), ldn), key = function(x) paste0(x$group, ": ", x$feature), value = function(x) sprintf("%.2f", x$r2_hrv), name = "SPARK feature")
+supp_repo("Share of the variance of every SPARK feature explained by the nine HRV indices (rank R2), by cohort", "low_dimensional/*__r2_hrv.csv", "Main text (overlap with HRV)")
+supp_repo("Patients with an evaluable outcome kept and left out by the cohort rules, by the first rule that failed (n, events, rate, median age)", "low_dimensional/*__selection.csv", "Main text (Results: cohorts; limitations) and the flow table")
+trl <- c(music_to_uvaholter = "MUSIC to UVA", uvaholter_to_music = "UVA to MUSIC", vitaldb_to_mover = "VitalDB to MOVER", mover_to_vitaldb = "MOVER to VitalDB", music_to_uvaholter_standardised = "MUSIC to UVA, standardised", uvaholter_to_music_standardised = "UVA to MUSIC, standardised",
+         vitaldb_to_mover_standardised = "VitalDB to MOVER, standardised", mover_to_vitaldb_standardised = "MOVER to VitalDB, standardised"); trl <- trl[names(trl) %in% names(tr)]; trc <- trl[!grepl("standardised", names(trl))]
+if (!is.null(tr)) supp_table("tr_perf", supp_stack(setNames(lapply(names(trl), function(k) tr[[k]]$performance), trl), "Direction"), "A score fitted in one cohort, frozen and applied unchanged to the other of the same setting (MUSIC and UVA; VitalDB and MOVER): AUROC (95% CI), calibration of the frozen predictions (slope, intercept, observed-to-expected ratio) and Brier score as they are and after the intercept alone is re-estimated in the target cohort. Ordinary logistic models; the two numbers are the median log SD_p and log SD_s; 'standardised': the two numbers standardised within each cohort before the model is fitted and applied.", ci = ci3)
+supp_repo("Paired AUROC differences between the frozen scores, by direction", "transport_two_numbers/*__deltas.csv", "Main Figure 3d and text")
+if (!is.null(tr)) supp_table("tr_coef", supp_stack(setNames(lapply(names(trc), function(k) tr[[k]]$coefficients), trc), "Fitted in"), "Coefficients of the frozen model of age, sex and the two numbers (log odds; age in years, sex_m 1 for men, SD_p and SD_s on the log scale of beats per minute).", digits = 3L)
+```
+
+## Outcomes other than death
+Complications of VitalDB (defined after the end of anaesthesia; laboratory outcomes evaluated only when the test was ordered), the outcomes of MOVER beside the composite (in-hospital death, the intensive-care flag alone, a hospital stay of 14 days or more and acute kidney injury) and the mode of death in MUSIC. All twelve outcomes examined are counted below; none was dropped, and an outcome with fewer than 25 events is counted but not modelled. Their models (AUROC, paired differences and odds ratios) are summarised in Table 4 of the main text and listed in the repository. In the MOVER analysis set the intensive-care flag alone equals the composite (every death also carried the flag). The intervals are not adjusted for multiplicity. Table 4 of the main text summarises them.
+
+```{r}
+#| echo: false
+cxl <- c(vitaldb = "VitalDB", mover = "MOVER", music = "MUSIC"); cxl <- cxl[names(cxl) %in% names(cx)]
+cxall <- unlist(lapply(names(cxl), function(d) lapply(cx[[d]], function(o) c(o, list(cohort = cxl[[d]])))), recursive = FALSE)
+cxs <- function(f) rbindlist(lapply(cxall, function(o) if (isTRUE(o$modelled)) { x <- as.data.table(f(o)); x[, Outcome := paste0(o$cohort, ": ", o$label)]; setcolorder(x, "Outcome"); x }), fill = TRUE)
+supp_table("cx_defs", rbindlist(lapply(cxall, function(o) data.table(Outcome = paste0(o$cohort, ": ", o$label), Patients = o$n, Events = o$events, `Rate (%)` = round(100 * o$events / o$n, 1)))), "Outcomes other than death: patients evaluable, events and event rate.", digits = 1L)
+supp_repo("AUROC (95% CI) of every model for each outcome other than death", "complications/*__performance.csv", "Main Table 5")
+supp_repo("Paired AUROC differences between models for each outcome other than death", "complications/*__deltas.csv", "Main Table 5")
+supp_repo("Odds ratio of each outcome other than death for halving each index, unadjusted and adjusted for age and sex", "complications/*__odds_halving.csv", "Main Table 5 and text")
+```
+
+## Response to the surgical incision (STATE descriptors)
+Cases of VitalDB with every SPARK feature and the three descriptors of the response to the incision (Dmax, Trec and Preturn). The composite outcome is in-hospital death or an intensive-care stay. Figure 6 of the main text summarises these tables; the gain in discrimination from the descriptors, for the composite outcome and the five complications, is in the last table of this section, and every model with and without them is in the repository.
+
+```{r}
+#| echo: false
+if (!is.null(sr)) supp_table("sr_desc", sr$descriptors, "The three descriptors by composite outcome: median and quartiles without and with the outcome, and the AUROC of each alone (above 0.5: higher in those with the outcome). Dmax in stationary standard deviations, Trec in seconds (capped at 540), Preturn the share of draws that return within 540 seconds.", digits = 3L)
+if (!is.null(sr)) supp_table("sr_or", sr$odds_per_sd, "Odds ratio (95% CI) of the composite outcome per standard deviation of each descriptor, unadjusted, adjusted for age and sex, and adjusted for age, sex and the two resting amplitudes (median log SD_p and log SD_s).", ci = list(c(est = "or", lo = "lo", hi = "hi")), digits = 2L)
+if (!is.null(sr)) supp_table("sr_lrt", sr$lrt, "Likelihood-ratio test of the three descriptors (three degrees of freedom) in an ordinary logistic model, over four sets of covariates; clinical covariates imputed with the median.", digits = 1L)
+if (!is.null(sr)) supp_table("sr_auc", tbl_state(sr), "Response to the incision: AUROC of the three STATE descriptors (Dmax, Trec and Preturn) alone, and change in cross-validated AUROC (95% CI) when they are added to age and sex, to age, sex and the two resting amplitudes, and to the clinical battery with HRV and SPARK, for the composite outcome and for five complications of VitalDB. The patients are those with every SPARK feature and the three descriptors.")
+supp_repo("AUROC (95% CI) of every model with and without the STATE descriptors, by outcome", "state_response/*performance.csv", "The table of the gain from the descriptors")
+supp_repo("Paired AUROC differences with and without the STATE descriptors, by outcome", "state_response/*deltas.csv", "Main Figure 6d")
+supp_repo("Distance of the two drives from their resting region at each time from the incision, by outcome (median and 95% interval)", "state_trajectories/curves.csv", "Main Figure 6b")
+```
+
+## Sampling rate of the electrocardiogram
+MOVER stores the electrocardiogram at 120 Hz. Every VitalDB recording was resampled from 500 to 120 Hz (polyphase filter), its beats were detected again with the same detector and rules, and the features and the SPARK-alone analyses were repeated.
+
+```{r}
+#| echo: false
+srt <- load_result("sampling_rate")
+# one top-level call per table: inside a braced block knitr prints only the last value, and the others would be numbered but not shown
+if (!is.null(srt)) supp_table("sr120_sets", srt$sets, "VitalDB analysis set at each sampling rate and the patients in both.")
+supp_repo("Agreement of every HRV and SPARK feature between 500 and 120 Hz (Spearman correlation, paired differences)", "sampling_rate/agreement.csv", "Main text (sampling rate)")
+if (!is.null(srt)) supp_table("sr120_ladder", srt$ladder_deltas[, .(`Reference → compared` = paste(base_label, "→", larger_label), `500 Hz` = sprintf("%.3f (%.3f, %.3f)", round(delta_500, 3) + 0, round(lo_500, 3) + 0, round(hi_500, 3) + 0), `120 Hz` = sprintf("%.3f (%.3f, %.3f)", round(delta_120, 3) + 0, round(lo_120, 3) + 0, round(hi_120, 3) + 0))],
+             "Paired differences in AUROC (95% CI) along the ladder in VitalDB at 500 Hz and at 120 Hz (each on its own analysis set).", align = c("l", "r", "r"))
+if (!is.null(srt$lrt)) supp_table("sr120_lrt", srt$lrt[, .(`Adjusted for` = adjusted_for, `Chi-square, 500 Hz` = lr_chisq_500, `P, 500 Hz` = .sfmt_p(p_500), `Chi-square, ranked, 500 Hz` = lr_chisq_ranked_500, `P, ranked, 500 Hz` = .sfmt_p(p_ranked_500),
+                                                           `Chi-square, 120 Hz` = lr_chisq_120, `P, 120 Hz` = .sfmt_p(p_120), `Chi-square, ranked, 120 Hz` = lr_chisq_ranked_120, `P, ranked, 120 Hz` = .sfmt_p(p_ranked_120))],
+                                   "Likelihood-ratio test of the two numbers (two degrees of freedom) in VitalDB at 500 and at 120 Hz, on the raw scale and with the HRV indices and the two numbers as normal scores (ranked).", digits = 2L)
+```
+
+## Permutation, robustness and feature-level analyses
+```{r}
+#| echo: false
+perm_l <- supp_stack(lapply(cohorts, function(o) o$perm_label))
+supp_repo("Label permutation: observed AUROC and the null of every ladder model, by cohort", "spark_centred*/perm_label.csv", "Main Figure 4 (grey band) and text; the family-wise permutation table")
+pf <- supp_stack(lapply(cohorts, function(o) rbind(data.table(test = paste("Largest of the", o$perm_fwe$n_models, "SPARK-only models (family-wise)"), observed = o$perm_fwe$observed, null_mean = o$perm_fwe$null_mean, null_q95 = o$perm_fwe$null_q95, p = o$perm_fwe$p),
+  data.table(test = paste("Gain from the SPARK block:", o$perm_feature$comparison), observed = o$perm_feature$observed_gain, null_mean = o$perm_feature$null_mean, null_q95 = o$perm_feature$null_q95, p = o$perm_feature$p))))
+supp_table("perm_feature", pf, "Family-wise permutation (largest AUROC among the SPARK-only models) and feature permutation (SPARK block shuffled across patients, columns kept together): observed value and null.")
+supp_table("gbm_cohorts", supp_stack(lapply(cohorts, function(o) o$robustness$xgboost)), "Gradient-boosted trees instead of the elastic net (AUROC, 95% CI), by cohort.", ci = ci3)
+supp_repo("Cox models of the ladder: C-index and time-dependent AUROC, by cohort", "spark_centred*/robustness__cox__performance.csv", "Main text (robustness)")
+```
+
+One feature at a time: the last figure of this document summarises the AUROC and the adjusted q values of every feature; the full tables, with the odds ratios, are in the repository.
+
+```{r}
+#| echo: false
+#| results: asis
+supp_repo("One feature at a time, by cohort: AUROC, odds ratio per standard deviation and Benjamini-Hochberg q values unadjusted, adjusted for age and sex and for the clinical information available", "spark_centred*/univariable.csv", "The figure of each feature alone")
+```
+
+```{r}
+#| echo: false
+supp_repo("One-feature AUROC and elastic-net selection stability in MUSIC (figure and table)", "manuscript/figures/figS05_features_music.png; spark_centred_music/stability.csv", "The figure of each feature alone")
+```
+
+## Nested models, calibration and decision curves
+```{r}
+#| echo: false
+nm_perf <- function(x) if (is.null(x)) NULL else x[, intersect(c("model", "auroc", "auprc", "brier", "cal_slope", "cal_intercept", "oe"), names(x)), with = FALSE]
+sets_perf <- list(`MUSIC, full clinical baseline` = pred$primary$performance, `MUSIC, age and sex only (frozen for UVA)` = pred$harmonised$performance, `MUSIC, sensitivity set` = pred_s$primary$performance,
+  `UVA, frozen models` = ext$frozen$evaluation$performance, `VitalDB, refitted` = ext$refit$vitaldb$performance, `MOVER, refitted` = ext$refit$mover$performance)
+supp_table("nested", supp_stack(lapply(sets_perf, nm_perf), "Set"), "Nested prediction models P0 to P4: AUROC, AUPRC, Brier score, calibration slope and intercept and observed-to-expected ratio. MUSIC, VitalDB and MOVER: mean over 20 repetitions of five-fold cross-validation; UVA: the models frozen in MUSIC and applied unchanged.")
+sets_d <- list(`MUSIC, full clinical baseline` = pred$primary$deltas, `MUSIC, sensitivity set` = pred_s$primary$deltas, `UVA, frozen models` = ext$frozen$evaluation$deltas, `VitalDB, refitted` = ext$refit$vitaldb$deltas, `MOVER, refitted` = ext$refit$mover$deltas)
+supp_table("nested_deltas", supp_stack(sets_d, "Set"), "Paired AUROC differences between nested models (larger minus reference, 95% CI): the comparison of P1 with P3 is the one reported in the main text.", ci = ci_da)
+supp_table("targets", pred$primary$h2, "Calibration and net-benefit targets for P3 in MUSIC (calibration slope 0.90 to 1.10, intercept within 0.10, net benefit above P1).")
+nb <- supp_stack(list(MUSIC = pred$primary$net_benefit, `UVA (frozen)` = inc$external$net_benefit), "Set")
+supp_repo("Net benefit of P3 and P1 at each risk threshold (MUSIC; frozen UVA evaluation)", "incremental/*net_benefit*.csv", "The calibration and decision-curve figure; the targets table")
+supp_table("alert", pred$primary$alert_burden, "Alert burden of P3 at fixed sensitivity (MUSIC).")
+supp_table("recal", inc$external$recalibration$M3$intercept$performance, "Frozen P3 in UVA with and without recalibration of the intercept.")
+```
+
+```{r}
+#| echo: false
+supp_repo("AUROC of the nested prediction models (figure)", "manuscript/figures/figS06_nested.png", "The table of nested models")
+```
+
+```{r}
+#| echo: false
+supp_figure("calibration", "figS07_calibration.png", "Calibration curves of P1 and P3 and the decision curve of P3 against P1 (MUSIC).")
+```
+
+## External validation, time-to-event models, subgroups and STATE
+```{r}
+#| echo: false
+cf <- ext$frozen$frozen_coefficients
+supp_repo("Coefficients of the frozen nested models P0 to P3 on the original scale, with the training medians used to impute clinical variables (TRIPOD+AI item 22)", "external/frozen__frozen_coefficients__M*.csv", "Main text (frozen models in UVA); the coefficients of the frozen two-number score are printed here")
+supp_table("g4", ext$refit$vitaldb$g4_complete_cases$performance, "VitalDB, cases with all four STATE descriptors: P3 and P4.")
+supp_table("g4_delta", ext$refit$vitaldb$g4_complete_cases$delta_m3_m4, "VitalDB: gain from the STATE descriptors over P3 (complete cases).", ci = ci_da)
+supp_repo("Gain from P1 to P3 in each validation set and its DerSimonian-Laird pooling over the validation sets", "external/pooled__datasets.csv; external/pooled__pooled.csv", "The table of pooled estimates and their sensitivity")
+
+dyn_names <- c(music = "MUSIC", uvaholter = "UVA", music_sens = "MUSIC, sensitivity set", uvaholter_sens = "UVA, sensitivity set")
+dp <- rbindlist(lapply(names(dyn), function(n) { x <- as.data.table(dyn[[n]]$performance); x[, `:=`(patients = dyn[[n]]$n, deaths = dyn[[n]]$events)]; setcolorder(x, c("patients", "deaths")); x }), idcol = "Set"); dp[, Set := dyn_names[names(dyn)][Set]]
+supp_table("dyn", dp, "Time-to-event models: out-of-fold C-index and time-dependent AUROC at 1, 2 and 3 years.")
+dd <- rbindlist(lapply(names(dyn), function(n) dyn[[n]]$deltas), idcol = "Set"); dd[, Set := dyn_names[names(dyn)][Set]]
+supp_repo("Paired differences in C-index between nested time-to-event models", "dynamic/*__deltas.csv", "The table of time-to-event models")
+sg <- supp_stack(list(MUSIC = sub$music, UVA = sub$uvaholter), "Cohort"); setcolorder(sg, c("Cohort", "subgroup", "level"))
+supp_table("subgroups", sg, "Gain of P3 over P1 by subgroup: AUROC of each model and their difference (95% CI).", ci = ci_d)
+supp_table("ablation", rob$ablation, "Leave-one-group-out ablation of the full model (MUSIC): full minus without the group.")
+supp_table("quality", rob$quality_adjusted, "P3 with signal-quality variables added to the clinical block (MUSIC).")
+supp_table("gbm", rob$gbm, "Gradient-boosted trees and the elastic net on the same patients (MUSIC).")
+if (!is.null(st)) supp_table("state", as.data.table(st$segments)[, .(segments = .N, median_dmax = median(dmax, na.rm = TRUE)), by = event], "STATE descriptors in VitalDB: segments and the median maximum deviation.", digits = 2L)
+```
+
+```{r}
+#| echo: false
+supp_repo("Time-to-event models: C-index and time-dependent AUROC (figure)", "manuscript/figures/figS08_survival.png", "The table of time-to-event models")
+```
+
+```{r}
+#| echo: false
+supp_repo("STATE descriptors around incision and emergence in VitalDB (figure)", "manuscript/figures/figS09_state.png", "The STATE segments table; main Figure 6")
+```
+
+```{r}
+#| echo: false
+supp_figure("features_all", "figS10_features.png", "Which features carry the signal. AUROC of each feature alone for the outcome, for the twelve strongest SPARK features and four conventional HRV indices, in each cohort (orange: higher in those who had the outcome; blue: lower). + marks an association that survives adjustment for age and sex and * one that survives adjustment for the clinical information available (in UVA, age and sex), at a Benjamini-Hochberg q below 0.05. The outcome is death within 3 years in MUSIC and UVA and in-hospital death or an intensive-care stay in VitalDB and MOVER.")
+```
+
+## Pooled over the cohorts
+Every quantity that is defined in the same way in all cohorts was pooled: the odds ratios of the values in beats per minute, on the log scale, and the paired AUROC differences of the nested models, of the ladder and of the two-number models, with the standard error of each cohort taken from its 95% interval. Between-cohort variance by restricted maximum likelihood; Hartung-Knapp-Sidik-Jonkman 95% interval (t with k - 1 degrees of freedom, variance not below that of the standard interval); I^2^; tau (on the log scale for odds ratios); 95% prediction interval for a new setting (t with k - 2 degrees of freedom; none with two cohorts); and the DerSimonian-Laird estimate with its normal interval for comparison (in the repository, with the estimate of each cohort). A comparison that does not exist in a cohort is pooled over the others (UVA has no clinical battery beyond age and sex). AUROCs themselves are not pooled. Every pooled estimate is listed and none was selected. Sensitivity analyses: each pooled estimate recomputed with one cohort left out in turn (rows with three or more cohorts), and a Bayesian random-effects model with a flat prior on the pooled mean and a half-normal prior on tau (scale 0.5 for log odds ratios, 0.05 for AUROC differences), integrated on a grid of tau.
+
+```{r}
+#| echo: false
+supp_repo("Odds ratios of every cohort beside the pooled estimate, with tau and the DerSimonian-Laird estimate", "pooled/odds_ratios__cohorts.csv; pooled/odds_ratios__pooled.csv", "Main Figure 3; the table of pooled estimates and their sensitivity")
+supp_table("pooled_sens", tbl_pooled_sens(pl), "Sensitivity of every pooled estimate: the random-effects estimate of the main text (REML, Hartung-Knapp-Sidik-Jonkman interval) and its 95% prediction interval, the range of the pooled estimates with one cohort left out, and a Bayesian random-effects model (half-normal prior on tau): posterior median with 95% credible interval and 95% predictive interval for a new setting.")
+supp_repo("Paired AUROC differences of every cohort beside the pooled estimate, with the DerSimonian-Laird estimate", "pooled/*__cohorts.csv; pooled/*__pooled.csv", "Main Figures 4e-f and 5; the table of pooled estimates and their sensitivity")
+```
+
+## Further tables in the repository
+
+```{r}
+#| echo: false
+supp_repo_index("Detail tables and figures kept in the repository and not printed here: what each holds, where it is summarised, and its file (CSV files below results/aggregate/, one per table and cohort, written from the same result objects; figures in manuscript/figures/).")
+```
+
+## TRIPOD+AI checklist
+Item numbers follow Collins et al. 2024; check them against the official checklist at submission. "Main" is the manuscript, "Supp" this document, "Repo" the code and documents of the repository.
+
+```{r}
+#| echo: false
+tb <- function(...) { k <- vapply(c(...), tn, ""); if (length(k) == 1L) paste("Table", k) else paste0("Tables ", paste(k, collapse = ", ")) }
+tripod <- data.table::rbindlist(list(
+  list("1", "Title identifies the study as development and validation of a prediction model", "Main: title (prognostic biomarker) and abstract (development, frozen transport and validation)"),
+  list("2", "Structured abstract", "Main: abstract"),
+  list("3", "Background, rationale and existing models", "Main: introduction"),
+  list("4", "Objectives", "Main: introduction, Methods (models and validation); Repo: README.md, pipeline.R"),
+  list("5", "Data sources, dates and settings", paste0("Main: data sources; Supp: ", tb("sources"), "; Repo: data-raw/README.md, tools/data/data_manifest.json")),
+  list("6", "Participants: eligibility, flow", paste0("Main: Methods (data sources and cohorts), Results (cohorts and signal quality); Supp: ", tb("flow"))),
+  list("7", "Data preparation, quality control, handling of artefacts", paste0("Main: signal processing; Supp: ", tb("decisions"), ", ", tb("adequacy"), " (adequacy of the fit); Repo: tools/data/")),
+  list("8", "Outcome definition, timing, blinding", paste0("Main: cohort, time origin and outcomes; other outcomes (complications, mode of death): Main: Methods; Supp: ", tb("cx_defs"))),
+  list("9", "Predictors: definition, timing, measurement", paste0("Main: feature groups; Supp: ", tb("dictionary"))),
+  list("10", "Sample size and its justification", paste0("Main: models and validation; Supp: ", tb("sample"))),
+  list("11", "Missing data", "Main: models and validation (imputation inside folds for clinical covariates; SPARK features never imputed)"),
+  list("12", "Analytical methods: model type, selection, tuning, validation, performance measures, heterogeneity", paste0("Main: models and validation; pooling over the cohorts; Supp: ", tb("pooled_sens"), ", ", tb("repo_index"), "; Repo: pipeline.R, R/models/")),
+  list("13", "Class imbalance", "Not rebalanced; prevalence and calibration reported (Main: Results)"),
+  list("14", "Fairness: subgroup performance and selection", paste0("Main: Results (subgroups, cohorts and signal quality); Supp: ", tb("subgroups"), "; Repo: ", tb("repo_index"))),
+  list("15", "Model output and how it is used", "Main: models and validation (predicted risk of death; decision curves)"),
+  list("16", "Differences between development and evaluation data", paste0("Main: data sources, external validation; Supp: ", tb("base_uva"), ", ", tb("base_vdb"), if (!is.null(at$mover)) paste0(", ", tb("base_mover")) else "")),
+  list("17", "Ethical approval", "Main: Methods (study design, reporting and ethics)"),
+  list("18", "Open science: funding, conflicts, registration, data and code availability", "Main: declarations; the analysis was not registered; Repo: https://github.com/matcasti/SPARK-prognostic"),
+  list("19", "Patient and public involvement", "None (secondary analysis of open or registered-access data)"),
+  list("20", "Participants: characteristics and numbers in each analysis", paste0("Main: Results (Table 1); Supp: ", tb("flow"), ", ", tb("sample"), ", ", tb("base_uva"), ", ", tb("base_vdb"))),
+  list("21", "Model development: performance in development data", paste0("Main: Results; Supp: ", tb("ladder"), ", ", tb("nested"))),
+  list("22", "Model specification: all coefficients and the intercept", paste0("Supp: ", tb("tr_coef"), " (the frozen score); Repo: ", tb("repo_index"), " (the nested models)")),
+  list("23", "Model performance with confidence intervals; heterogeneity", paste0("Main: Results (Figures 3, 4 and 5; Table 3); Supp: ", tb("ladder"), ", ", tb("nested"), ", ", tb("nested_deltas"), ", ", tb("pooled_sens"), ", ", tb("tr_perf"), "; Repo: ", tb("repo_index"))),
+  list("24", "Model updating", paste0("Main: external validation; Supp: ", tb("recal"))),
+  list("25", "Interpretation", "Main: discussion"),
+  list("26", "Limitations", "Main: discussion"),
+  list("27", "Usability: intended setting, implementation, data and expertise needed", paste0("Main: discussion; Supp: ", tb("feasibility")))))
+names(tripod) <- c("Item", "Topic", "Where")
+supp_table("tripod", tripod, "TRIPOD+AI checklist: where each item is reported.")
+```
+
+## PROBAST self-assessment
+Domains of Wolff et al. 2019, judged by the authors and revised with the final numbers.
+
+```{r}
+#| echo: false
+pct <- function(ds) { k <- kept(ds); sprintf("%.0f%% of the %s adults (%s of %s)", 100 * k[["last"]] / k[["first"]], DS_LABEL[[ds]], formatC(k[["last"]], format = "d", big.mark = ","), formatC(k[["first"]], format = "d", big.mark = ",")) }
+probast <- data.table::rbindlist(list(
+  list("Participants", "Unclear to high", paste0("Referred or enrolled populations with a Holter; exclusion of atrial fibrillation, pacing and recordings with much ectopy keeps ", pct("music"), ", ", pct("uvaholter"), ", ", pct("vitaldb"), if (!is.null(rq$flows$mover)) paste0(" and ", pct("mover")) else "", "; each perioperative cohort is single-site. The sensitivity set relaxes the recording-level rules and gave the same result for the gain over the baseline. The patients left out by the rules had higher outcome rates than those kept (", ld_sel(ld, "music"), " in MUSIC; ", ld_sel(ld, "uvaholter"), " in UVA), so the results describe lower-risk patients.")),
+  list("Predictors", "Low", "Defined without knowledge of the outcome, computed from the recording before the time origin, with no use of the outcome in preparation or quality control (leakage guards in the code)."),
+  list("Outcome", "Low (Holter sets), unclear (perioperative)", "All-cause death within three years is objective; the perioperative composite includes ICU stays that depend partly on the type of surgery, and in MOVER the intensive-care flag has no time stamp; the complications are defined from laboratory values and can only be evaluated when the test was ordered, and the modes of death rest on few events."),
+  list("Analysis", "High", sprintf("Events per candidate parameter are below 10 in MUSIC (%d events, 43 candidate parameters) and UVA (%d events); the elastic-net penalty, patient-grouped repeated cross-validation, frozen external validation and paired comparisons limit but do not remove the overfitting risk; the external set is small.", events_of("music"), events_of("uvaholter")))))
+names(probast) <- c("Domain", "Risk of bias", "Reason")
+supp_table("probast", probast, "PROBAST self-assessment (applicability to the intended use is limited to the settings studied).")
+```

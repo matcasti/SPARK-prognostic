@@ -1,0 +1,66 @@
+set,feature,block,selection_freq
+SPARK all,log_sd_p_med,G2,0.44
+SPARK all,log_sd_p_sd,G2,0.08
+SPARK all,log_sd_s_med,G2,0.89
+SPARK all,log_sd_s_sd,G2,0.13
+SPARK all,log_tau_p_med,G2,0.12
+SPARK all,log_tau_p_sd,G2,0.06
+SPARK all,log_tau_s_med,G2,0.22
+SPARK all,log_tau_s_sd,G2,0.02
+SPARK all,log_lambda_p_med,G2,0.5
+SPARK all,log_lambda_p_sd,G2,0.05
+SPARK all,log_jitter_med,G2,0.1
+SPARK all,log_jitter_sd,G2,0.2
+SPARK all,slope_log_sd_p_per_h,G3,0.05
+SPARK all,slope_log_sd_s_per_h,G3,0.09
+SPARK all,exceed_p_med,G3,0.36
+SPARK all,exceed_s_med,G3,0.36
+SPARK all,cor_xp_xs_med,G3,0.1
+SPARK all,post_to_stationary_p_med,G3,0.06
+SPARK all,post_to_stationary_s_med,G3,0.58
+SPARK all,circ_amp_log_sd_p,G3,0.16
+SPARK all,circ_amp_hr,G3,0.1
+SPARK all,logsdp_rest_minus_active,G3,0.05
+Everything,age,G0,0.61
+Everything,sex_m,G0,0.14
+Everything,nyha,G0,0.75
+Everything,lvef,G0,0.37
+Everything,log_probnp,G0,0.97
+Everything,diabetes,G0,0.19
+Everything,ischemic,G0,0.09
+Everything,creatinine,G0,0.83
+Everything,sbp,G0,0.14
+Everything,beta_blocker,G0,0.69
+Everything,raas_inhibitor,G0,0.23
+Everything,loop_diuretic,G0,0.12
+Everything,mean_hr_med,G1,0.06
+Everything,sdnn_ms_med,G1,0.31
+Everything,rmssd_ms_med,G1,0
+Everything,pnn50_med,G1,0.02
+Everything,lf_ms2_med,G1,0.01
+Everything,hf_ms2_med,G1,0.02
+Everything,lf_hf_med,G1,0.12
+Everything,dfa_alpha1_med,G1,0.14
+Everything,sampen_med,G1,0.09
+Everything,log_sd_p_med,G2,0.4
+Everything,log_sd_p_sd,G2,0.08
+Everything,log_sd_s_med,G2,0.99
+Everything,log_sd_s_sd,G2,0.07
+Everything,log_tau_p_med,G2,0.07
+Everything,log_tau_p_sd,G2,0.01
+Everything,log_tau_s_med,G2,0.34
+Everything,log_tau_s_sd,G2,0
+Everything,log_lambda_p_med,G2,0.39
+Everything,log_lambda_p_sd,G2,0.03
+Everything,log_jitter_med,G2,0.04
+Everything,log_jitter_sd,G2,0.25
+Everything,slope_log_sd_p_per_h,G3,0.01
+Everything,slope_log_sd_s_per_h,G3,0.11
+Everything,exceed_p_med,G3,0.31
+Everything,exceed_s_med,G3,0.37
+Everything,cor_xp_xs_med,G3,0.05
+Everything,post_to_stationary_p_med,G3,0.01
+Everything,post_to_stationary_s_med,G3,0.39
+Everything,circ_amp_log_sd_p,G3,0.12
+Everything,circ_amp_hr,G3,0.08
+Everything,logsdp_rest_minus_active,G3,0.04

@@ -1,0 +1,8 @@
+reason,n,events,event_rate,median_age
+kept,1233,70,0.056772100567721,53
+left out (any rule),459,61,0.132897603485839,68
+left out: no_af,162,25,0.154320987654321,71
+left out: valid,162,21,0.12962962962963,65
+left out: ectopy,111,13,0.117117117117117,65
+left out: no_paced,13,1,0.0769230769230769,75
+left out: readable,11,1,0.0909090909090909,73

@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Draft: authors, title and version are provisional until the paper is published."
+type: software
+version: "0.0.0"
+title: "Heart rhythm amplitudes in beats per minute as a prognostic digital biomarker across four cohorts"
+authors:
+  - family-names: Castillo-Aguilar
+    given-names: Matías
+    orcid: "https://orcid.org/0000-0001-7291-247X"
+    affiliation: "Universidad de Magallanes, Punta Arenas, Chile"
+  - family-names: Núñez-Espinosa
+    given-names: Cristian
+    orcid: "https://orcid.org/0000-0002-9896-7062"
+    affiliation: "Universidad de Magallanes, Punta Arenas, Chile"
+license: MIT
+repository-code: "https://github.com/matcasti/SPARK-prognostic"

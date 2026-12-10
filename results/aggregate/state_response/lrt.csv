@@ -1,0 +1,5 @@
+adjusted_for,n,events,lr_chisq,df,p
+age and sex,3168,523,21.9197441463939,3,6.77879557110673e-05
+"age, sex and the two amplitudes",3168,523,14.6127340318803,3,0.00217936392795087
+clinical battery and HRV,3168,523,1.77726209885259,3,0.619895413666297
+"clinical battery, HRV and the two amplitudes",3168,523,1.3740212007533,3,0.711635443833515

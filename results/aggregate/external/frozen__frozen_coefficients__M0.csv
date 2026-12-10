@@ -1,0 +1,4 @@
+term,coefficient,training_median
+(Intercept),-4.68631297504708,
+age,0.0445840272226611,64
+sex_m,0.397628927085527,1

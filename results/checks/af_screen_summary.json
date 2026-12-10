@@ -1,0 +1,37 @@
+{
+  "features": [
+    "nrmssd",
+    "cv",
+    "sampen",
+    "tpr",
+    "pnn50"
+  ],
+  "threshold": 0.43999999999999995,
+  "burden_cut": 0.05,
+  "accept": {
+    "window_auroc": 0.95,
+    "recording_sens": 0.9,
+    "recording_spec": 0.9
+  },
+  "dev": {
+    "windows": 2426,
+    "af_windows": 494,
+    "balanced_accuracy": 0.9866576977560959
+  },
+  "test": {
+    "windows": 11352,
+    "af_windows": 2536,
+    "cases": 394,
+    "auroc": 0.9915087530844406,
+    "window_sensitivity": 0.9451892744479495,
+    "window_specificity": 0.9694872958257713,
+    "recordings": {
+      "n": 391,
+      "annotated_af_over_cut": 88,
+      "sensitivity": 0.9886363636363636,
+      "specificity": 0.8712871287128713,
+      "burden_correlation": 0.9453359704917301
+    }
+  },
+  "accepted": false
+}

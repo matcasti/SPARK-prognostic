@@ -1,0 +1,62 @@
+set,feature,block,selection_freq
+SPARK all,log_sd_p_med,G2,0.16
+SPARK all,log_sd_p_sd,G2,0.02
+SPARK all,log_sd_s_med,G2,1
+SPARK all,log_sd_s_sd,G2,0.14
+SPARK all,log_tau_p_med,G2,0.3
+SPARK all,log_tau_p_sd,G2,0.04
+SPARK all,log_tau_s_med,G2,0.68
+SPARK all,log_tau_s_sd,G2,0.49
+SPARK all,log_lambda_p_med,G2,0.54
+SPARK all,log_lambda_p_sd,G2,0.33
+SPARK all,log_jitter_med,G2,1
+SPARK all,log_jitter_sd,G2,0.14
+SPARK all,slope_log_sd_p_per_h,G3,0.95
+SPARK all,slope_log_sd_s_per_h,G3,0.22
+SPARK all,exceed_p_med,G3,0.02
+SPARK all,exceed_s_med,G3,0.14
+SPARK all,cor_xp_xs_med,G3,0.49
+SPARK all,post_to_stationary_p_med,G3,0.05
+SPARK all,post_to_stationary_s_med,G3,0.89
+SPARK all,logsdp_rest_minus_active,G3,0.81
+Everything,age,G0,0.43
+Everything,sex_m,G0,0.72
+Everything,bmi,G0,0.99
+Everything,asa,G0,1
+Everything,inpatient,G0,1
+Everything,general,G0,0.8
+Everything,ane_duration_h,G0,1
+Everything,preop_htn,G0,0.51
+Everything,preop_dm,G0,0.11
+Everything,preop_cr,G0,0.28
+Everything,preop_hb,G0,0.45
+Everything,preop_alb,G0,0.19
+Everything,mean_hr_med,G1,1
+Everything,sdnn_ms_med,G1,0.69
+Everything,rmssd_ms_med,G1,0
+Everything,pnn50_med,G1,0.03
+Everything,lf_ms2_med,G1,0
+Everything,hf_ms2_med,G1,0.19
+Everything,lf_hf_med,G1,0.01
+Everything,dfa_alpha1_med,G1,0.43
+Everything,sampen_med,G1,0.1
+Everything,log_sd_p_med,G2,0.04
+Everything,log_sd_p_sd,G2,0.03
+Everything,log_sd_s_med,G2,0.95
+Everything,log_sd_s_sd,G2,0.01
+Everything,log_tau_p_med,G2,0.13
+Everything,log_tau_p_sd,G2,0.09
+Everything,log_tau_s_med,G2,0.6
+Everything,log_tau_s_sd,G2,0.3
+Everything,log_lambda_p_med,G2,0.15
+Everything,log_lambda_p_sd,G2,0.17
+Everything,log_jitter_med,G2,0.06
+Everything,log_jitter_sd,G2,0.28
+Everything,slope_log_sd_p_per_h,G3,0.29
+Everything,slope_log_sd_s_per_h,G3,0.09
+Everything,exceed_p_med,G3,0.03
+Everything,exceed_s_med,G3,0.04
+Everything,cor_xp_xs_med,G3,0.56
+Everything,post_to_stationary_p_med,G3,0.15
+Everything,post_to_stationary_s_med,G3,0.16
+Everything,logsdp_rest_minus_active,G3,0.18

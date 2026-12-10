@@ -1,0 +1,2 @@
+family,observed,null_mean,null_q95,p,n_models
+largest AUROC among the SPARK-only models,0.657451726059732,0.508188948628004,0.554363505228994,0.00497512437810945,3

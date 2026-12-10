@@ -1,0 +1,2 @@
+base,larger,delta_auroc,lo,hi,min_delta,pass
+M1,M3,-0.00335723227495166,-0.0347814617447769,0.0245223677532145,0.02,FALSE

@@ -1,0 +1,10 @@
+{
+  "cases": 378,
+  "pooled_flagged_per_ectopic_beat": 1.1456831746997023,
+  "median_flagged_share_at_annotated_ectopy_4_to_6_percent": 0.07351712614870512,
+  "cases_at_4_to_6_percent": 49,
+  "median_flagged_per_ectopic_among_cases_with_ectopy_over_1_percent": 1.376064763638728,
+  "spearman": 0.628789347039851,
+  "share_of_cases_flagged_over_5_percent": 0.4708994708994709,
+  "share_of_cases_ectopy_over_5_percent": 0.4470899470899471
+}

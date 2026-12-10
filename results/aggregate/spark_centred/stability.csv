@@ -1,0 +1,56 @@
+set,feature,block,selection_freq
+SPARK all,log_sd_p_med,G2,0.47
+SPARK all,log_sd_p_sd,G2,0.05
+SPARK all,log_sd_s_med,G2,0.7
+SPARK all,log_sd_s_sd,G2,0.04
+SPARK all,log_tau_p_med,G2,0.37
+SPARK all,log_tau_p_sd,G2,0.01
+SPARK all,log_tau_s_med,G2,0.09
+SPARK all,log_tau_s_sd,G2,0.33
+SPARK all,log_lambda_p_med,G2,0.04
+SPARK all,log_lambda_p_sd,G2,0.09
+SPARK all,log_jitter_med,G2,0.1
+SPARK all,log_jitter_sd,G2,0.15
+SPARK all,slope_log_sd_p_per_h,G3,0
+SPARK all,slope_log_sd_s_per_h,G3,0.24
+SPARK all,exceed_p_med,G3,0.13
+SPARK all,exceed_s_med,G3,0.34
+SPARK all,cor_xp_xs_med,G3,0.53
+SPARK all,post_to_stationary_p_med,G3,0.37
+SPARK all,post_to_stationary_s_med,G3,0.91
+SPARK all,circ_amp_log_sd_p,G3,0.03
+SPARK all,circ_amp_hr,G3,0.11
+SPARK all,logsdp_rest_minus_active,G3,0.09
+Everything,age,G0,0.82
+Everything,sex_m,G0,0.08
+Everything,mean_hr_med,G1,0.1
+Everything,sdnn_ms_med,G1,0.11
+Everything,rmssd_ms_med,G1,0
+Everything,pnn50_med,G1,0.01
+Everything,lf_ms2_med,G1,0.01
+Everything,hf_ms2_med,G1,0.21
+Everything,lf_hf_med,G1,0.07
+Everything,dfa_alpha1_med,G1,0.88
+Everything,sampen_med,G1,0.03
+Everything,log_sd_p_med,G2,0.43
+Everything,log_sd_p_sd,G2,0.07
+Everything,log_sd_s_med,G2,0.53
+Everything,log_sd_s_sd,G2,0.03
+Everything,log_tau_p_med,G2,0.41
+Everything,log_tau_p_sd,G2,0.01
+Everything,log_tau_s_med,G2,0.09
+Everything,log_tau_s_sd,G2,0.32
+Everything,log_lambda_p_med,G2,0.01
+Everything,log_lambda_p_sd,G2,0.03
+Everything,log_jitter_med,G2,0.06
+Everything,log_jitter_sd,G2,0.17
+Everything,slope_log_sd_p_per_h,G3,0
+Everything,slope_log_sd_s_per_h,G3,0.38
+Everything,exceed_p_med,G3,0.31
+Everything,exceed_s_med,G3,0.35
+Everything,cor_xp_xs_med,G3,0.64
+Everything,post_to_stationary_p_med,G3,0.31
+Everything,post_to_stationary_s_med,G3,0.79
+Everything,circ_amp_log_sd_p,G3,0.05
+Everything,circ_amp_hr,G3,0.09
+Everything,logsdp_rest_minus_active,G3,0.08

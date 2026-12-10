@@ -1,0 +1,5 @@
+# Text and tables carry typographic characters (U+2212 minus, en dashes): a C locale prints them as <U+2212> in the rendered manuscript.
+LANG=en_US.UTF-8
+LC_ALL=en_US.UTF-8
+# macOS: build the C++ filter with Apple clang (Xcode); a Homebrew LLVM earlier in PATH mixes its libc++ headers with the macOS SDK and fails.
+PATH=/usr/bin:${PATH}

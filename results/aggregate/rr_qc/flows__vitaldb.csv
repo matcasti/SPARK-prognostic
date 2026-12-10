@@ -1,0 +1,15 @@
+population,step,n,lost
+"all adults, first recording",first adult recordings,6331,
+"all adults, first recording",readable,6226,105
+"all adults, first recording",valid,5721,505
+"all adults, first recording",ectopy,4520,1201
+"all adults, first recording",no_af,4105,415
+"all adults, first recording",no_paced,4105,0
+"all adults, first recording",after_t0,4105,0
+3-year outcome evaluable,first adult recordings,6331,
+3-year outcome evaluable,readable,6226,105
+3-year outcome evaluable,valid,5721,505
+3-year outcome evaluable,ectopy,4520,1201
+3-year outcome evaluable,no_af,4105,415
+3-year outcome evaluable,no_paced,4105,0
+3-year outcome evaluable,after_t0,4105,0

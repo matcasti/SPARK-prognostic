@@ -1,0 +1,51 @@
+{
+  "detector": "fast",
+  "criteria": {
+    "sens": 0.97,
+    "ppv": 0.97,
+    "median_abs_rr_err_ms": 8.0
+  },
+  "n_cases": 86,
+  "annotation_clock_offset_s": {
+    "median": -0.550430666299917,
+    "p05": -0.9957792248044939,
+    "p95": -0.009135908497370337
+  },
+  "fs500_sinus": {
+    "cases": 67,
+    "beats": 74302,
+    "sensitivity": 0.9841188662485532,
+    "ppv": 0.9964568967866779,
+    "median_abs_rr_err_ms": 1.095069309030805,
+    "p95_abs_rr_err_ms": 3.6081373933825485,
+    "cases_sens_below_0_9": 2
+  },
+  "fs500_all": {
+    "cases": 86,
+    "beats": 124300,
+    "sensitivity": 0.9624456958970233,
+    "ppv": 0.9884083116453918,
+    "median_abs_rr_err_ms": 1.1552921723705367,
+    "p95_abs_rr_err_ms": 4.38233737367568,
+    "cases_sens_below_0_9": 6
+  },
+  "fs200_sinus": {
+    "cases": 67,
+    "beats": 74302,
+    "sensitivity": 0.9839708217813787,
+    "ppv": 0.9964835284657008,
+    "median_abs_rr_err_ms": 1.096802678603126,
+    "p95_abs_rr_err_ms": 3.620641045017692,
+    "cases_sens_below_0_9": 2
+  },
+  "fs200_all": {
+    "cases": 86,
+    "beats": 124300,
+    "sensitivity": 0.9622365245374095,
+    "ppv": 0.9885446971700609,
+    "median_abs_rr_err_ms": 1.1588465761178668,
+    "p95_abs_rr_err_ms": 4.423760115673757,
+    "cases_sens_below_0_9": 6
+  },
+  "gate_g2_pass": true
+}

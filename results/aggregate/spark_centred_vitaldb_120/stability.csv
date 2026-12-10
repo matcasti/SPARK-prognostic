@@ -1,0 +1,62 @@
+set,feature,block,selection_freq
+SPARK all,log_sd_p_med,G2,1
+SPARK all,log_sd_p_sd,G2,0.69
+SPARK all,log_sd_s_med,G2,1
+SPARK all,log_sd_s_sd,G2,0.36
+SPARK all,log_tau_p_med,G2,0.57
+SPARK all,log_tau_p_sd,G2,0.95
+SPARK all,log_tau_s_med,G2,0.93
+SPARK all,log_tau_s_sd,G2,0.98
+SPARK all,log_lambda_p_med,G2,0.66
+SPARK all,log_lambda_p_sd,G2,1
+SPARK all,log_jitter_med,G2,0.23
+SPARK all,log_jitter_sd,G2,0.35
+SPARK all,slope_log_sd_p_per_h,G3,0.98
+SPARK all,slope_log_sd_s_per_h,G3,0.83
+SPARK all,exceed_p_med,G3,0.04
+SPARK all,exceed_s_med,G3,1
+SPARK all,cor_xp_xs_med,G3,0.76
+SPARK all,post_to_stationary_p_med,G3,0.46
+SPARK all,post_to_stationary_s_med,G3,0.75
+SPARK all,logsdp_rest_minus_active,G3,1
+Everything,age,G0,1
+Everything,sex_m,G0,0.87
+Everything,bmi,G0,0.91
+Everything,asa,G0,1
+Everything,emop,G0,1
+Everything,preop_htn,G0,0.19
+Everything,preop_dm,G0,0.51
+Everything,preop_hb,G0,0.85
+Everything,preop_cr,G0,0.87
+Everything,preop_alb,G0,1
+Everything,thoracic,G0,1
+Everything,ane_duration_h,G0,1
+Everything,mean_hr_med,G1,0.94
+Everything,sdnn_ms_med,G1,0.98
+Everything,rmssd_ms_med,G1,0.03
+Everything,pnn50_med,G1,0.34
+Everything,lf_ms2_med,G1,0.06
+Everything,hf_ms2_med,G1,0.02
+Everything,lf_hf_med,G1,0.03
+Everything,dfa_alpha1_med,G1,0.98
+Everything,sampen_med,G1,0.72
+Everything,log_sd_p_med,G2,0.48
+Everything,log_sd_p_sd,G2,0.01
+Everything,log_sd_s_med,G2,0.91
+Everything,log_sd_s_sd,G2,0.25
+Everything,log_tau_p_med,G2,0.24
+Everything,log_tau_p_sd,G2,0.79
+Everything,log_tau_s_med,G2,0.41
+Everything,log_tau_s_sd,G2,0.15
+Everything,log_lambda_p_med,G2,0.08
+Everything,log_lambda_p_sd,G2,0.5
+Everything,log_jitter_med,G2,0.01
+Everything,log_jitter_sd,G2,0.06
+Everything,slope_log_sd_p_per_h,G3,0.45
+Everything,slope_log_sd_s_per_h,G3,0.24
+Everything,exceed_p_med,G3,0.03
+Everything,exceed_s_med,G3,1
+Everything,cor_xp_xs_med,G3,0.25
+Everything,post_to_stationary_p_med,G3,0.58
+Everything,post_to_stationary_s_med,G3,0.1
+Everything,logsdp_rest_minus_active,G3,0.6

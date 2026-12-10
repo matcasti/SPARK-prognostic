@@ -1,0 +1,40 @@
+project:
+  type: website
+  render:
+    - manuscript.qmd
+    - supplementary.qmd
+
+website:
+  navbar:
+    left:
+      - href: manuscript.qmd
+        text: Manuscript
+      - href: supplementary.qmd
+        text: Supplementary
+
+format:
+  html:
+    title-block-style: manuscript
+    embed-resources: true
+    include-in-header:
+      - text: '<meta name="robots" content="noindex">'     # not indexed while the article is unpublished
+    theme:
+      light: Yeti
+      dark: Cyborg
+    toc: true
+  typst:
+    keep-typ: true
+    papersize: a4
+    margin:
+      x: 2.2cm
+      y: 2.4cm
+    fontsize: 10.5pt
+    section-numbering: 1.1.1
+    toc: false
+    template-partials:
+      - templates/typst-template.typ
+      - templates/typst-show.typ
+
+bibliography: support/citations.bib
+csl: support/elsevier-vancouver.csl
+number-sections: true

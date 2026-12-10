@@ -1,0 +1,14 @@
+control,check,value,criterion,pass
+null,mean paired AUROC difference of the SPARK parameters is about 0,-0.00179398042300404,|mean| < 0.005,TRUE
+null,bootstrap interval of that difference covers 0,0.905,>= 0.90,TRUE
+null,interval of the noise features covers 0,0.94,>= 0.90,TRUE
+null,the SPARK interval excludes 0 on the positive side in at most 10% of replicates,0,<= 0.10,TRUE
+positive_strong,the known effect is recovered (logistic coefficient of sd_p),0.915235421097395,within 25% of 0.931 (effect 1.00 attenuated by the reliability),TRUE
+positive_strong,the SPARK group adds AUROC and its interval excludes 0,0.845,power >= 0.80,TRUE
+positive_strong,the SPARK group ranks first: its gain exceeds the gain of the noise group,1,>= 0.90,TRUE
+positive_configured,the known effect is recovered (logistic coefficient of sd_p),0.373327058828018,within 25% of 0.372 (effect 0.40 attenuated by the reliability),TRUE
+positive_configured,power study: share of replicates whose SPARK interval excludes 0,0.13,"reported, not judged",
+positive_configured,power study: mean AUROC gain of the SPARK group (smallest useful gain 0.02),0.00696511380062132,"reported, not judged",
+end_to_end,SPARK fits succeed,1,>= 0.90,TRUE
+end_to_end,estimated log SD_p tracks the latent variable that scaled the simulated drives,0.967822070070372,r >= 0.70,TRUE
+end_to_end,the SPARK parameters add AUROC to the baseline and conventional HRV (strong effect),0.00638888888888889,delta > 0 (interval reported),TRUE
