@@ -42,6 +42,6 @@ submission: render ## every file for the journal, in manuscript/submission/: edi
 	cp manuscript/_site/manuscript.docx manuscript/render/manuscript.pdf manuscript/render/supplementary.pdf manuscript/figures/fig[1-6]_*.pdf manuscript/submission/
 	test ! -f manuscript/cover_letter.qmd || (quarto render manuscript/cover_letter.qmd && mv manuscript/cover_letter.docx manuscript/submission/)
 public:           ## the public copy in ../SPARK-and-ICU-public, one commit per change (needs a committed tree; MSG="what changed")
-	python -I tools/make_public.py --message "$(or $(MSG),Update the code, results and manuscript)"
+	Rscript tools/make_public.R --message="$(or $(MSG),Update the code, results and manuscript)"
 publish:          ## public + push to the public repository (github.com/matcasti/SPARK-prognostic)
-	python -I tools/make_public.py --message "$(or $(MSG),Update the code, results and manuscript)" --push
+	Rscript tools/make_public.R --message="$(or $(MSG),Update the code, results and manuscript)" --push

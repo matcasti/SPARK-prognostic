@@ -35,12 +35,12 @@ per_ds <- function(name) { g <- expand.grid(d = c(HOLTER_VITALDB, ROBUST), s = S
 
 PIPELINE <- list(
   # ---- 0  prepare: raw files -> data/<dataset>/<recording>.csv (RR intervals) and prep_qc.csv. Resumable; needs the raw data in data-raw/ (tools/data/data_manifest.json) ----
-  prepare("P1", "UVA Holter: beat annotations to RR series",        "data/uvaholter/prep_qc.csv",       c(PY, "-I", "tools/data/uva_info.py"), c("Rscript", "tools/data/prepare.R", "uvaholter")),
+  prepare("P1", "UVA Holter: beat annotations to RR series",        "data/uvaholter/prep_qc.csv",       c("Rscript", "tools/data/uva_info.R"), c("Rscript", "tools/data/prepare.R", "uvaholter")),
   prepare("P2", "MUSIC: R-peak detection on the Holter ECG",        "data/music/prep_qc.csv",           c(PY, "-I", "tools/data/prep_music.py", "--workers", "3"), c(PY, "-I", "tools/data/prep_music.py", "--merge")),
   prepare("P3", "VitalDB: R-peak detection on the intraoperative ECG", "data/vitaldb/prep_qc.csv",       c(PY, "-I", "tools/data/prep_vitaldb.py", "--workers", "1"), c(PY, "-I", "tools/data/prep_vitaldb.py", "--merge")),
   prepare("P8", "VitalDB: R-peak detection on the ECG resampled to 120 Hz (robustness)", "data/vitaldb_120/prep_qc.csv", c(PY, "-I", "tools/data/prep_vitaldb.py", "--workers", "1", "--fs", "120"), c(PY, "-I", "tools/data/prep_vitaldb.py", "--merge", "--fs", "120")),
   prepare("P4", "VitalDB: segments around incision and emergence",  "data/vitaldb_events/prep_qc.csv",  c(PY, "-I", "tools/data/prep_vitaldb_events.py", "--workers", "1"), c(PY, "-I", "tools/data/prep_vitaldb_events.py", "--merge")),
-  prepare("P5", "CAST RR: baseline and on-drug records",            "data/castrr/prep_qc.csv",          c(PY, "-I", "tools/data/prep_castrr.py", "--workers", "1")),
+  prepare("P5", "CAST RR: baseline and on-drug records",            "data/castrr/prep_qc.csv",          c("Rscript", "tools/data/prep_castrr.R")),
   prepare("P6", "Barcelona surgical-ICU waveforms: R-peak detection", "data/barcelona/prep_qc.csv",      c(PY, "-I", "tools/data/prep_barcelona.py", "--workers", "1"), c(PY, "-I", "tools/data/prep_barcelona.py", "--merge")),
   # MOVER: each downloaded waveform archive is read once first (`prep_mover.py extract data-raw/mover/<archive>`); this step detects the beats of every surgery with chunks and builds the clinical table
   prepare("P7", "MOVER: R-peak detection on the intraoperative ECG; clinical table", "data/mover/prep_qc.csv", c(PY, "-I", "tools/data/prep_mover.py", "detect", "--workers", "3"), c(PY, "-I", "tools/data/prep_mover_clinical.py")),

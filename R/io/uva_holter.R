@@ -34,7 +34,7 @@ bea_to_recording <- function(bea, io) {
   list(recording = rec, qc = qc)
 }
 
-#' Info table (as written by tools/data/uva_info.py) -> first recording of each ADULT patient, with the outcome fields. `died` and `survival_days` may be NA.
+#' Info table (as written by tools/data/uva_info.R) -> first recording of each ADULT patient, with the outcome fields. `died` and `survival_days` may be NA.
 uva_clinical <- function(info, min_age = 18) {
   info <- as.data.table(info); setnames(info, c("Holter ID", "Patient ID", "Sequence", "Days from First", "Age at First", "Gender", "Died", "Survival Days", "AF", "Paced"),
                                            c("holter_id", "patient_id", "sequence", "days_from_first", "age", "sex", "died", "survival_days", "af_flag", "paced_flag"), skip_absent = TRUE)
