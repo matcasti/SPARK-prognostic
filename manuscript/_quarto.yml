@@ -24,6 +24,7 @@ format:
     toc: true
   typst:
     keep-typ: true
+    citeproc: true        # pandoc formats the references, as in html and docx (typst printed "others" for et al.)
     papersize: a4
     margin:
       x: 2.2cm
